@@ -3,7 +3,7 @@ capture_across <- function(data, x, j = TRUE) {
   dt_squash_across(get_expr(x), get_env(x), data, j)
 }
 
-dt_squash_across <- function(call, env, data, j = j, is_top = TRUE) {
+dt_squash_across <- function(call, env, data, j = TRUE, is_top = TRUE) {
   call <- call_match(call, dplyr::across, dots_expand = FALSE, dots_env = env)
   out <- across_setup(data, call, env, allow_rename = TRUE, j = j, fn = "across()")
   if (is_false(is_top)) {
@@ -17,7 +17,7 @@ capture_if_all <- function(data, x, j = TRUE) {
   dt_squash_if(get_expr(x), get_env(x), data, j)
 }
 
-dt_squash_if <- function(call, env, data, j = j, reduce = "&") {
+dt_squash_if <- function(call, env, data, j = TRUE, reduce = "&") {
   call <- call_match(call, dplyr::if_any, dots_expand = FALSE, dots_env = env)
   if (reduce == "&") {
     fn <- "if_all()"

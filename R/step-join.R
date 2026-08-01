@@ -159,7 +159,7 @@ semi_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE) {
 
 # helpers -----------------------------------------------------------------
 
-dtplyr_auto_copy <- function(x, y, copy = copy) {
+dtplyr_auto_copy <- function(x, y, copy = FALSE) {
   if (is_step(y)) {
     y
   } else if (is.data.frame(y)) { # includes data tables

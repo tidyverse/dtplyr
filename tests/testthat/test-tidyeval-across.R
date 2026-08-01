@@ -319,3 +319,31 @@ test_that("if_all() .cols is evaluated in across()'s calling environment", {
     expr(y)
   )
 })
+
+# `j` default -----------------------------------------------------------
+# `dt_squash_across()` and `dt_squash_if()` previously declared
+# `j = j`, a self-referential default argument that raised
+# "promise already under evaluation: recursive default argument reference"
+# whenever `j` was forced. The defaults are now `j = TRUE`.
+
+test_that("dt_squash_across() has a non-recursive default for `j`", {
+  expect_identical(formals(dt_squash_across)[["j"]], TRUE)
+
+  dt <- lazy_dt(data.frame(a = 1, b = 2))
+  call <- expr(across(a:b, log))
+  expect_equal(
+    dt_squash_across(call, current_env(), dt),
+    exprs(a = log(a), b = log(b))
+  )
+})
+
+test_that("dt_squash_if() has a non-recursive default for `j`", {
+  expect_identical(formals(dt_squash_if)[["j"]], TRUE)
+
+  dt <- lazy_dt(data.frame(a = 1, b = 2))
+  call <- expr(if_all(a:b, log))
+  expect_equal(
+    dt_squash_if(call, current_env(), dt),
+    expr(log(a) & log(b))
+  )
+})
