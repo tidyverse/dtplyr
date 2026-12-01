@@ -44,6 +44,26 @@ test_that("can drop missing values", {
   expect_equal(out$value, c(1, 2))
 })
 
+test_that("dropping missing values preserves names and partially filled rows (#484)", {
+  data <- tibble(
+    id = 1:3,
+    x_a = c(1, NA, 3), x_b = c(NA, 5, NA),
+    y_a = c("A", "B", NA), y_b = c(NA, "D", NA)
+  )
+
+  pivot <- function(data) {
+    pivot_longer(data, -id, names_to = c(".value", "key"),
+                 names_sep = "_", values_drop_na = TRUE)
+  }
+
+  out <- collect(pivot(lazy_dt(data)))
+  expect_identical(arrange(out, id, key), pivot(data))
+
+  grouped <- group_by(data, id)
+  grouped_out <- collect(pivot(group_by(lazy_dt(data), id)))
+  expect_identical(arrange(grouped_out, id, key), pivot(grouped))
+})
+
 test_that("can pivot to multiple measure cols", {
   dt <- lazy_dt(head(anscombe, 2), "DT")
   step <- pivot_longer(

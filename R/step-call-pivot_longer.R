@@ -117,9 +117,7 @@ pivot_longer.dtplyr_step <- function(data,
         .value_ids[-1],
         function(.x) isTRUE(all.equal(.value_id, .x))
       )
-      if (all(equal_ids)) {
-        .value_id <- vctrs::vec_rep_each(.value_id, length(pull(data)))
-      } else {
+      if (!all(equal_ids)) {
         abort("`data.table::melt()` doesn't currently support melting of unbalanced datasets.")
       }
     }
@@ -151,7 +149,7 @@ pivot_longer.dtplyr_step <- function(data,
     args$value.name <- NULL
   }
 
-  if (is_false(values_drop_na)) {
+  if (is_false(values_drop_na) || uses_dot_value) {
     args$na.rm <- NULL
   }
 
@@ -164,12 +162,12 @@ pivot_longer.dtplyr_step <- function(data,
     vars = c(id_vars, variable_name, values_to)
   )
 
-  if (!is.null(names_prefix)) {
+  if (!is.null(names_prefix) && !uses_dot_value) {
     out <- mutate(out, !!variable_name := gsub(paste0("^", names_prefix), "", !!sym(variable_name)))
   }
 
   if (multiple_names_to && uses_dot_value) {
-    out <- mutate(out, !!variable_name := !!.value_id)
+    out <- mutate(out, !!variable_name := (!!.value_id)[as.integer(!!sym(variable_name))])
   } else if (multiple_names_to && !uses_dot_value) {
     if (!is.null(names_sep)) {
       into_cols <- str_separate(pull(out, !!sym(variable_name)), names_to, sep = names_sep)
@@ -188,6 +186,11 @@ pivot_longer.dtplyr_step <- function(data,
     out <- select(out, !!!syms(before_vars), !!!syms(names_to), !!!syms(after_vars))
   } else if (!multiple_names_to && uses_dot_value) {
     out <- mutate(out, variable = NULL)
+  }
+
+  if (uses_dot_value && values_drop_na) {
+    # melt(na.rm = TRUE) drops a row if any value is missing.
+    out <- filter(out, dplyr::if_any(!!values_to, ~ !vctrs::vec_detect_missing(.x)))
   }
 
   step_repair(out, repair = names_repair)
