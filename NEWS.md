@@ -1,5 +1,7 @@
 # dtplyr (development version)
 
+* `pivot_longer(values_drop_na = TRUE)` keeps the correct names and partially filled rows when using `.value` (@yucheng-du, #484).
+
 # dtplyr 1.3.3
 
 * Fix for latest dplyr
