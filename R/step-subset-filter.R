@@ -31,7 +31,7 @@ filter.dtplyr_step <- function(.data, ..., .by = NULL, .preserve = FALSE) {
     i <- Reduce(function(x, y) call2("&", x, y), dots)
   }
 
-  step_subset_i(.data, i, by)
+  step_subset_i(.data, i, by, for_filter = TRUE)
 }
 
 filter_by_lgl_col <- function(dots) {

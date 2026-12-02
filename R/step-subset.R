@@ -32,7 +32,7 @@ step_subset <- function(parent,
 }
 
 # Grouped i needs an intermediate assignment for maximum efficiency
-step_subset_i <- function(parent, i, by = new_by()) {
+step_subset_i <- function(parent, i, by = new_by(), for_filter = FALSE) {
   if (is_empty(i)) {
     return(parent)
   }
@@ -48,6 +48,10 @@ step_subset_i <- function(parent, i, by = new_by()) {
     i <- expr((!!nm)[, .I[!!i]])              # dt[, .I[]]
     i <- add_grouping_param(i, parent, FALSE) # dt[, .I[], by = ()]
     i <- call("$", i, quote(V1))              # dt[, .I[], by = ()]$V1
+    if (for_filter) {
+      # filter() keeps matching rows in input order and drops missing predicates.
+      i <- expr(sort(!!i, na.last = NA))
+    }
   }
 
   if (by$uses_by) {
