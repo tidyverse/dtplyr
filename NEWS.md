@@ -1,5 +1,7 @@
 # dtplyr (development version)
 
+* Grouped `filter()` now drops rows with missing conditions and keeps matching rows in input order (#474).
+
 # dtplyr 1.3.3
 
 * Fix for latest dplyr

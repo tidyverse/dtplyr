@@ -84,7 +84,7 @@ test_that("can filter when grouped", {
 
   expect_equal(
     dt2 %>% show_query(),
-    expr(DT[DT[, .I[sum(y) == 3], by = .(x)]$V1])
+    expr(DT[sort(DT[, .I[sum(y) == 3], by = .(x)]$V1, na.last = NA)])
   )
 
   expect_equal(as_tibble(dt2), tibble(x = c(1, 1), y = c(1, 2)))
@@ -96,9 +96,19 @@ test_that("grouped filter doesn't reorder", {
 
   expect_equal(
     dt2 %>% show_query(),
-    expr(DT[DT[, .I[TRUE], by = .(x)]$V1])
+    expr(DT[sort(DT[, .I[TRUE], by = .(x)]$V1, na.last = NA)])
   )
   expect_equal(dt2 %>% as_tibble(), as_tibble(dt1))
+})
+
+test_that("grouped filters drop missing conditions and preserve interleaved rows", {
+  df <- tibble(group = c("a", "b", "a", "b"), id = 1:4, keep = c(TRUE, TRUE, TRUE, NA))
+  dt <- lazy_dt(df)
+
+  expect_equal(as_tibble(filter(dt, keep, .by = group)), df[1:3, ])
+  expect_equal(as_tibble(filter(group_by(dt, group), keep)), df[1:3, ])
+  expect_equal(as_tibble(filter(dt, all(keep), .by = group)), df[c(1, 3), ])
+  expect_equal(as_tibble(filter(dt, NA, .by = group)), df[0, ])
 })
 
 test_that("only adds step if dots are not empty", {
