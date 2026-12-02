@@ -32,7 +32,7 @@ step_subset <- function(parent,
 }
 
 # Grouped i needs an intermediate assignment for maximum efficiency
-step_subset_i <- function(parent, i, by = new_by()) {
+step_subset_i <- function(parent, i, by = new_by(), drop_na = FALSE) {
   if (is_empty(i)) {
     return(parent)
   }
@@ -47,7 +47,11 @@ step_subset_i <- function(parent, i, by = new_by()) {
     nm <- sym(parent$name)
     i <- expr((!!nm)[, .I[!!i]])              # dt[, .I[]]
     i <- add_grouping_param(i, parent, FALSE) # dt[, .I[], by = ()]
-    i <- call("$", i, quote(V1))              # dt[, .I[], by = ()]$V1
+    # The row indices follow the grouping columns, which may include V1.
+    i <- call("[[", i, length(parent$groups) + 1L)
+    if (drop_na) {
+      i <- expr(stats::na.omit(!!i))
+    }
   }
 
   if (by$uses_by) {
