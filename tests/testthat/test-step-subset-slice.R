@@ -30,7 +30,7 @@ test_that("can slice when grouped", {
     expr(DT[DT[, .I[{
       .rows <- 1
       .rows[between(.rows, -.N, .N)]
-    }], by = .(x)]$V1])
+    }], by = .(x)][[2L]]])
   )
   expect_equal(as_tibble(dt2), tibble(x = c(1, 2), y = c(1, 3)))
 })
@@ -44,7 +44,7 @@ test_that("can use `.by`", {
     expr(DT[DT[, .I[{
       .rows <- 1
       .rows[between(.rows, -.N, .N)]
-    }], by = .(x)]$V1])
+    }], by = .(x)][[2L]]])
   )
   expect_equal(collect(dt2), tibble(x = c(1, 2), y = c(1, 3)))
 })

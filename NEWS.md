@@ -1,5 +1,7 @@
 # dtplyr (development version)
 
+* Grouped `filter()` now drops rows where the condition is `NA` (#474).
+
 # dtplyr 1.3.3
 
 * Fix for latest dplyr

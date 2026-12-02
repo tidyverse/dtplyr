@@ -84,10 +84,37 @@ test_that("can filter when grouped", {
 
   expect_equal(
     dt2 %>% show_query(),
-    expr(DT[DT[, .I[sum(y) == 3], by = .(x)]$V1])
+    expr(DT[stats::na.omit(DT[, .I[sum(y) == 3], by = .(x)][[2L]])])
   )
 
   expect_equal(as_tibble(dt2), tibble(x = c(1, 1), y = c(1, 2)))
+})
+
+test_that("grouped filter drops rows with missing conditions", {
+  df <- tibble(g = c("a", "a", "a", "b"), x = c(1, NA, 2, NA))
+  dt <- lazy_dt(df)
+
+  expect_equal(
+    dt %>% filter(x != 2, .by = g) %>% as_tibble(),
+    df %>% filter(x != 2, .by = g)
+  )
+  expect_equal(
+    dt %>% group_by(g) %>% filter(x != 2) %>% as_tibble(),
+    df %>% group_by(g) %>% filter(x != 2) %>% as_tibble()
+  )
+})
+
+test_that("grouped filter keeps matching rows when a grouping key is named V1", {
+  df <- tibble(
+    V1 = c(1L, NA, 1L),
+    g = c("a", "b", "a"),
+    keep = c(FALSE, TRUE, NA)
+  )
+
+  expect_equal(
+    lazy_dt(df) %>% filter(keep, .by = c(V1, g)) %>% as_tibble(),
+    df %>% filter(keep, .by = c(V1, g))
+  )
 })
 
 test_that("grouped filter doesn't reorder", {
@@ -96,7 +123,7 @@ test_that("grouped filter doesn't reorder", {
 
   expect_equal(
     dt2 %>% show_query(),
-    expr(DT[DT[, .I[TRUE], by = .(x)]$V1])
+    expr(DT[stats::na.omit(DT[, .I[TRUE], by = .(x)][[2L]])])
   )
   expect_equal(dt2 %>% as_tibble(), as_tibble(dt1))
 })
