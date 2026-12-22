@@ -426,6 +426,37 @@ test_that("n_distinct() is translated to uniqueN()", {
   expect_equal(out$num, 2)
 })
 
+test_that("n_distinct() translates .data and tidyeval expressions (#494)", {
+  dt <- lazy_dt(data.table(g = c(1, 1, 2), x = c("a", "a", NA), y = c(1, 2, 1)), "DT")
+
+  step <- summarise(dt, .by = g, num = n_distinct(.data$x))
+  expect_equal(
+    show_query(step),
+    expr(DT[, .(num = uniqueN(x)), keyby = .(g)])
+  )
+  expect_equal(
+    collect(step),
+    tibble(g = c(1, 2), num = c(1L, 1L))
+  )
+
+  var <- "x"
+  expect_equal(
+    dt %>% summarise(num = n_distinct(.data[[var]])) %>% show_query(),
+    expr(DT[, .(num = uniqueN(x))])
+  )
+
+  expect_equal(
+    dt %>% summarise(num = n_distinct(.data$x, .data$y)) %>% show_query(),
+    expr(DT[, .(num = uniqueN(data.table(x, y)))])
+  )
+
+  na_rm <- TRUE
+  expect_equal(
+    dt %>% summarise(num = n_distinct(.data$x, na.rm = na_rm)) %>% collect(),
+    tibble(num = 1L)
+  )
+})
+
 # fun_name ----------------------------------------------------------------
 
 test_that("finds name of functions with GForce implementations", {

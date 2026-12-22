@@ -76,7 +76,7 @@ capture_dot <- function(.data, x, j = TRUE) {
 }
 
 # squash quosures
-dt_squash <- function(x, env, data, j = TRUE, is_top = FALSE) {
+dt_squash <- function(x, env = empty_env(), data = list(vars = character()), j = TRUE, is_top = FALSE) {
   if (is_atomic(x) || is_null(x)) {
     x
   } else if (is_symbol(x)) {
@@ -128,7 +128,7 @@ dt_squash <- function(x, env, data, j = TRUE, is_top = FALSE) {
   }
 }
 
-dt_squash_call <- function(x, env, data, j = TRUE) {
+dt_squash_call <- function(x, env = empty_env(), data = list(vars = character()), j = TRUE) {
   if (is_mask_pronoun(x)) {
     var <- x[[3]]
     if (is_call(x, "[[")) {
@@ -224,7 +224,7 @@ dt_squash_call <- function(x, env, data, j = TRUE) {
     quote(.N)
   } else if (is_call(x, "n_distinct")) {
     x <- call_match(x, dplyr::n_distinct, dots_expand = FALSE)
-    dots <- x$...
+    dots <- lapply(x$..., dt_squash, env = env, data = data, j = j)
     if (length(dots) == 1) {
       vec <- dots[[1]]
     } else {
@@ -232,7 +232,7 @@ dt_squash_call <- function(x, env, data, j = TRUE) {
     }
     call <- call2("uniqueN", vec)
     if (!is_null(x$na.rm)) {
-      call$na.rm <- x$na.rm
+      call$na.rm <- dt_squash(x$na.rm, env = env, data = data, j = j)
     }
     call
   } else if (is_call(x, "row_number", n = 0)) {
