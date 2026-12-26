@@ -167,12 +167,12 @@ fruits %>% dplyr::right_join(all)
 #> 
 #>   type   year size  weights
 #>   <chr> <dbl> <fct>   <dbl>
-#> 1 apple  2010 XS       4.05
+#> 1 apple  2010 XS       3.43
 #> 2 apple  2012 XS      NA   
 #> 3 apple  2010 S       NA   
 #> 4 apple  2012 S       NA   
 #> 5 apple  2010 M       NA   
-#> 6 apple  2012 M        5.04
+#> 6 apple  2012 M        3.86
 #> # ℹ 8 more rows
 #> 
 #> # Use as.data.table()/as.data.frame()/as_tibble() to access results

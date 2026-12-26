@@ -46,12 +46,12 @@ df %>% distinct(x)
 #> 
 #>       x
 #>   <int>
-#> 1     6
-#> 2     9
-#> 3     5
-#> 4     8
-#> 5     2
-#> 6     7
+#> 1     7
+#> 2     5
+#> 3     6
+#> 4     4
+#> 5     9
+#> 6     8
 #> # ℹ 4 more rows
 #> 
 #> # Use as.data.table()/as.data.frame()/as_tibble() to access results
@@ -61,12 +61,12 @@ df %>% distinct(x, y)
 #> 
 #>       x     y
 #>   <int> <int>
-#> 1     6     3
-#> 2     9     3
-#> 3     5     1
-#> 4     5    10
-#> 5     8     7
-#> 6     2     5
+#> 1     7     4
+#> 2     5     2
+#> 3     6     9
+#> 4     4     2
+#> 5     6     3
+#> 6     9     3
 #> # ℹ 53 more rows
 #> 
 #> # Use as.data.table()/as.data.frame()/as_tibble() to access results
@@ -76,12 +76,12 @@ df %>% distinct(x, .keep_all = TRUE)
 #> 
 #>       x     y
 #>   <int> <int>
-#> 1     6     3
-#> 2     9     3
-#> 3     5     1
-#> 4     8     7
-#> 5     2     5
-#> 6     7     4
+#> 1     7     4
+#> 2     5     2
+#> 3     6     9
+#> 4     4     2
+#> 5     9     3
+#> 6     8     7
 #> # ℹ 4 more rows
 #> 
 #> # Use as.data.table()/as.data.frame()/as_tibble() to access results

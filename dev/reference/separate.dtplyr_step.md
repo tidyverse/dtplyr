@@ -120,13 +120,13 @@ df %>% separate(x, c("key","value"), ":") %>% str
 #>   ..$ parent         :List of 8
 #>   .. ..$ parent       :Classes ‘data.table’ and 'data.frame':    5 obs. of  1 variable:
 #>   .. .. ..$ x: chr [1:5] "x:1" "x:2" "y:4" "z" ...
-#>   .. .. ..- attr(*, ".internal.selfref")=<externalptr> 
+#>   .. .. ..- attr(*, ".internal.selfref")=<pointer: 0x559d3c61c570> 
 #>   .. ..$ vars         : chr "x"
 #>   .. ..$ groups       : chr(0) 
 #>   .. ..$ locals       : list()
 #>   .. ..$ implicit_copy: logi FALSE
 #>   .. ..$ needs_copy   : logi FALSE
-#>   .. ..$ env          :<environment: 0x556aba90b2d8> 
+#>   .. ..$ env          :<environment: 0x559d57315ab0> 
 #>   .. ..$ name         : symbol DT
 #>   .. ..- attr(*, "class")= chr [1:2] "dtplyr_step_first" "dtplyr_step"
 #>   ..$ vars           : chr [1:3] "x" "key" "value"
@@ -134,7 +134,7 @@ df %>% separate(x, c("key","value"), ":") %>% str
 #>   ..$ locals         : list()
 #>   ..$ implicit_copy  : logi TRUE
 #>   ..$ needs_copy     : logi TRUE
-#>   ..$ env            :<environment: 0x556aba90b2d8> 
+#>   ..$ env            :<environment: 0x559d57315ab0> 
 #>   ..$ arrange        : NULL
 #>   ..$ i              : NULL
 #>   ..$ j              : language `:=`(c("key", "value"), tstrsplit(x, split = ":"))
@@ -146,7 +146,7 @@ df %>% separate(x, c("key","value"), ":") %>% str
 #>  $ locals         : list()
 #>  $ implicit_copy  : logi TRUE
 #>  $ needs_copy     : logi TRUE
-#>  $ env            :<environment: 0x556aba90b2d8> 
+#>  $ env            :<environment: 0x559d57315ab0> 
 #>  $ arrange        : NULL
 #>  $ i              : NULL
 #>  $ j              : language `:=`("x", NULL)
@@ -159,13 +159,13 @@ df %>% separate(x, c("key","value"), ":", convert = TRUE) %>% str
 #>   ..$ parent         :List of 8
 #>   .. ..$ parent       :Classes ‘data.table’ and 'data.frame':    5 obs. of  1 variable:
 #>   .. .. ..$ x: chr [1:5] "x:1" "x:2" "y:4" "z" ...
-#>   .. .. ..- attr(*, ".internal.selfref")=<externalptr> 
+#>   .. .. ..- attr(*, ".internal.selfref")=<pointer: 0x559d3c61c570> 
 #>   .. ..$ vars         : chr "x"
 #>   .. ..$ groups       : chr(0) 
 #>   .. ..$ locals       : list()
 #>   .. ..$ implicit_copy: logi FALSE
 #>   .. ..$ needs_copy   : logi FALSE
-#>   .. ..$ env          :<environment: 0x556aba90b2d8> 
+#>   .. ..$ env          :<environment: 0x559d57315ab0> 
 #>   .. ..$ name         : symbol DT
 #>   .. ..- attr(*, "class")= chr [1:2] "dtplyr_step_first" "dtplyr_step"
 #>   ..$ vars           : chr [1:3] "x" "key" "value"
@@ -173,7 +173,7 @@ df %>% separate(x, c("key","value"), ":", convert = TRUE) %>% str
 #>   ..$ locals         : list()
 #>   ..$ implicit_copy  : logi TRUE
 #>   ..$ needs_copy     : logi TRUE
-#>   ..$ env            :<environment: 0x556aba90b2d8> 
+#>   ..$ env            :<environment: 0x559d57315ab0> 
 #>   ..$ arrange        : NULL
 #>   ..$ i              : NULL
 #>   ..$ j              : language `:=`(c("key", "value"), tstrsplit(x, split = ":", type.convert = TRUE))
@@ -185,7 +185,7 @@ df %>% separate(x, c("key","value"), ":", convert = TRUE) %>% str
 #>  $ locals         : list()
 #>  $ implicit_copy  : logi TRUE
 #>  $ needs_copy     : logi TRUE
-#>  $ env            :<environment: 0x556aba90b2d8> 
+#>  $ env            :<environment: 0x559d57315ab0> 
 #>  $ arrange        : NULL
 #>  $ i              : NULL
 #>  $ j              : language `:=`("x", NULL)

@@ -20,12 +20,14 @@ work.
 You can install from CRAN with:
 
 ``` r
+
 install.packages("dtplyr")
 ```
 
 Or try the development version from GitHub with:
 
 ``` r
+
 # install.packages("pak")
 pak::pak("tidyverse/dtplyr")
 ```
@@ -37,6 +39,7 @@ want to load [data.table](https://r-datatable.com/) so you can access
 the other goodies that it provides:
 
 ``` r
+
 library(data.table)
 library(dtplyr)
 library(dplyr, warn.conflicts = FALSE)
@@ -47,6 +50,7 @@ Then use
 create a “lazy” data table that tracks the operations performed on it.
 
 ``` r
+
 mtcars2 <- lazy_dt(mtcars)
 ```
 
@@ -54,6 +58,7 @@ You can preview the transformation (including the generated data.table
 code) by printing the result:
 
 ``` r
+
 mtcars2 %>%
   filter(wt < 5) %>%
   mutate(l100k = 235.21 / mpg) %>% # liters / 100 km
@@ -80,6 +85,7 @@ to indicate that you’re done with the transformation and want to access
 the results:
 
 ``` r
+
 mtcars2 %>%
   filter(wt < 5) %>%
   mutate(l100k = 235.21 / mpg) %>% # liters / 100 km

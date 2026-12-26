@@ -2,7 +2,14 @@
 
 ## dtplyr (development version)
 
+- [`n_distinct()`](https://dplyr.tidyverse.org/reference/n_distinct.html)
+  now supports the `.data` pronoun and tidyeval expressions
+  ([@M-Colley](https://github.com/M-Colley),
+  [\#494](https://github.com/tidyverse/dtplyr/issues/494)).
+
 ## dtplyr 1.3.3
+
+CRAN release: 2026-02-11
 
 - Fix for latest dplyr
 

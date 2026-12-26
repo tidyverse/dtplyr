@@ -13,6 +13,7 @@ data.table; if you’re not, I recommend starting at
 `vignette("datatable-intro.html")`.
 
 ``` r
+
 library(dtplyr)
 library(data.table)
 library(dplyr)
@@ -24,6 +25,7 @@ To get started, I’ll create a simple lazy table with
 [`lazy_dt()`](https://dtplyr.tidyverse.org/dev/reference/lazy_dt.md):
 
 ``` r
+
 df <- data.frame(a = 1:5, b = 1:5, c = 1:5, d = 1:5)
 dt <- lazy_dt(df)
 ```
@@ -36,6 +38,7 @@ with four rows. It also prints the call that dtplyr will evaluate when
 we execute the lazy table. In this case it’s very simple:
 
 ``` r
+
 dt
 #> Source: local data table [5 x 4]
 #> Call:   `_DT1`
@@ -56,6 +59,7 @@ If we just want to see the generated code, you can use
 I’ll use that a lot in this vignette.
 
 ``` r
+
 dt %>% show_query()
 #> `_DT1`
 ```
@@ -72,6 +76,7 @@ Many dplyr verbs have a straightforward translation to either the `i` or
 elements of `i`:
 
 ``` r
+
 dt %>% arrange(a, b, c) %>% show_query()
 #> `_DT1`[order(a, b, c)]
 
@@ -90,6 +95,7 @@ and
 all become elements of `j`:
 
 ``` r
+
 dt %>% select(a:b) %>% show_query()
 #> `_DT1`[, .(a, b)]
 dt %>% summarise(a = mean(a)) %>% show_query()
@@ -103,6 +109,7 @@ dt %>% transmute(a2 = a * 2) %>% show_query()
 uses the `j` component with data.table’s special `:=` operator:
 
 ``` r
+
 dt %>% mutate(a2 = a * 2, b2 = b * 2) %>% show_query()
 #> copy(`_DT1`)[, `:=`(a2 = a * 2, b2 = b * 2)]
 ```
@@ -115,6 +122,7 @@ to refer to variables that you just created using an “extended `j`”
 expression:
 
 ``` r
+
 dt %>% mutate(a2 = a * 2, b2 = b * 2, a4 = a2 * 2) %>% show_query()
 #> copy(`_DT1`)[, `:=`(c("a2", "b2", "a4"), {
 #>     a2 <- a * 2
@@ -128,6 +136,7 @@ dt %>% mutate(a2 = a * 2, b2 = b * 2, a4 = a2 * 2) %>% show_query()
 works similarly:
 
 ``` r
+
 dt %>% transmute(a2 = a * 2, b2 = b * 2, a4 = a2 * 2) %>% show_query()
 #> copy(`_DT1`)[, `:=`(c("a2", "b2", "a4"), {
 #>     a2 <- a * 2
@@ -147,6 +156,7 @@ Other verbs require calls to other functions:
 [`setnames()`](https://rdrr.io/pkg/data.table/man/setattr.html):
 
 ``` r
+
 dt %>% rename(x = a, y = b) %>% show_query()
 #> setnames(copy(`_DT1`), c("a", "b"), c("x", "y"))
 ```
@@ -157,6 +167,7 @@ dt %>% rename(x = a, y = b) %>% show_query()
 [`unique()`](https://rdrr.io/r/base/unique.html):
 
 ``` r
+
 dt %>% distinct() %>% show_query()
 #> unique(`_DT1`)
 dt %>% distinct(a, b) %>% show_query()
@@ -169,6 +180,7 @@ dt %>% distinct(a, b, .keep_all = TRUE) %>% show_query()
 computed column uses an intermediate mutate:
 
 ``` r
+
 dt %>% distinct(c = a + b) %>% show_query()
 #> unique(copy(`_DT1`)[, `:=`(c = a + b)][, `:=`(c("a", "b", "d"
 #> ), NULL)])
@@ -181,6 +193,7 @@ dt %>% distinct(c = a + b, .keep_all = TRUE) %>% show_query()
 Most joins use the `[.data.table` equivalent:
 
 ``` r
+
 dt2 <- lazy_dt(data.frame(a = 1))
 
 dt %>% inner_join(dt2, by = "a") %>% show_query()
@@ -198,6 +211,7 @@ But
 uses [`merge()`](https://rdrr.io/r/base/merge.html)
 
 ``` r
+
 dt %>% full_join(dt2, by = "a") %>% show_query()
 #> merge(`_DT1`, `_DT2`, all = TRUE, by.x = "a", by.y = "a", allow.cartesian = TRUE)
 ```
@@ -209,6 +223,7 @@ and
 are required to ensure correct column order and names in:
 
 ``` r
+
 dt3 <- lazy_dt(data.frame(b = 1, a = 1))
 
 dt %>% left_join(dt3, by = "a") %>% show_query()
@@ -222,6 +237,7 @@ dt %>% full_join(dt3, by = "b") %>% show_query()
 Semi-joins are little more complex:
 
 ``` r
+
 dt %>% semi_join(dt2, by = "a") %>% show_query()
 #> `_DT1`[unique(`_DT1`[`_DT2`, which = TRUE, nomatch = NULL, on = .(a)])]
 ```
@@ -231,6 +247,7 @@ dt %>% semi_join(dt2, by = "a") %>% show_query()
 Set operations use the fast data.table alternatives:
 
 ``` r
+
 dt %>% intersect(dt2) %>% show_query()
 #> fintersect(`_DT1`, `_DT2`)
 dt %>% setdiff(dt2) %>% show_query()
@@ -248,6 +265,7 @@ downstream verbs. This generally just involves using the `keyby`
 argument:
 
 ``` r
+
 dt %>% group_by(a) %>% summarise(b = mean(b)) %>% show_query()
 #> `_DT1`[, .(b = mean(b)), keyby = .(a)]
 ```
@@ -255,6 +273,7 @@ dt %>% group_by(a) %>% summarise(b = mean(b)) %>% show_query()
 You may use `by` instead of `keyby` if you set `arrange = FALSE`:
 
 ``` r
+
 dt %>% group_by(a, arrange = FALSE) %>% summarise(b = mean(b)) %>% show_query()
 #> `_DT1`[, .(b = mean(b)), by = .(a)]
 ```
@@ -269,6 +288,7 @@ The primary exception is grouped
 requires the use of `.SD`:
 
 ``` r
+
 dt %>% group_by(a) %>% filter(b < mean(b)) %>% show_query()
 #> `_DT1`[`_DT1`[, .I[b < mean(b)], by = .(a)]$V1]
 ```
@@ -283,6 +303,7 @@ tremendous speed. For example, if you
 generates a single `[`:
 
 ``` r
+
 dt %>% 
   filter(a == 1) %>% 
   select(-a) %>% 
@@ -293,6 +314,7 @@ dt %>%
 And similarly when combining filtering and summarising:
 
 ``` r
+
 dt %>% 
   group_by(a) %>% 
   filter(b < mean(b)) %>% 
@@ -307,6 +329,7 @@ can select variables after you have joined and data.table will only
 carry those into the join:
 
 ``` r
+
 dt3 <- lazy_dt(data.frame(x = 1, y = 2))
 dt4 <- lazy_dt(data.frame(x = 1, a = 2, b = 3, c = 4, d = 5, e = 7))
 
@@ -326,6 +349,7 @@ must generate two separate calls to `[`, because data.table evaluates
 `i` before `j`.
 
 ``` r
+
 dt %>% 
   select(X = a, Y = b) %>% 
   filter(X == 1) %>% 
@@ -340,6 +364,7 @@ combined because `dt[a == 1, .(b2 := b * 2)]` would modify the selected
 rows in place:
 
 ``` r
+
 dt %>% 
   filter(a == 1) %>% 
   mutate(b2 = b * 2) %>% 
@@ -353,6 +378,7 @@ By default dtplyr avoids mutating the input data, automatically creating
 a [`copy()`](https://rdrr.io/pkg/data.table/man/copy.html) if needed:
 
 ``` r
+
 dt %>% mutate(a2 = a * 2, b2 = b * 2) %>% show_query()
 #> copy(`_DT1`)[, `:=`(a2 = a * 2, b2 = b * 2)]
 ```
@@ -363,6 +389,7 @@ explicitly copy if there’s already an implicit copy produced by `[`,
 [`merge()`](https://rdrr.io/r/base/merge.html) or similar:
 
 ``` r
+
 dt %>% 
   filter(x == 1) %>% 
   mutate(a2 = a * 2, b2 = b * 2) %>% 
@@ -377,6 +404,7 @@ for more details). Do this by setting `immutable = FALSE` on
 construction:
 
 ``` r
+
 dt2 <- data.table(a = 1:10)
 
 dt_inplace <- lazy_dt(dt2, immutable = FALSE)
@@ -397,6 +425,7 @@ translations. A significant amount of work is done by the dplyr verbs,
 so we benchmark the whole process.
 
 ``` r
+
 bench::mark(
   filter = dt %>% filter(a == b, c == d),
   mutate = dt %>% mutate(a = a * 2, a4 = a2 * 2, a8 = a4 * 2) %>% show_query(),
@@ -406,17 +435,15 @@ bench::mark(
 #> # A tibble: 3 × 6
 #>   expression      min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr> <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 filter     757.42µs 801.13µs     1241.    3.25KB     22.3
-#> 2 mutate       1.17ms   1.22ms      811.    21.3KB     24.0
-#> 3 summarise    1.93ms   2.01ms      496.   30.51KB     22.1
+#> 1 filter     662.97µs 713.11µs     1388.    3.25KB     25.5
+#> 2 mutate       1.05ms   1.11ms      893.    22.1KB     26.6
+#> 3 summarise    1.75ms   1.84ms      539.   31.42KB     22.3
 ```
 
 These translations all take less than a millisecond, suggesting that the
 performance overhead of dtplyr should be negligible for realistic data
 sizes. Note that dtplyr run-time scales with the complexity of the
 pipeline, not the size of the data, so these timings should apply
-regardless of the size of the underlying data[¹](#fn1).
+regardless of the size of the underlying data[^1].
 
-------------------------------------------------------------------------
-
-1.  Unless a copy is performed.
+[^1]: Unless a copy is performed.
