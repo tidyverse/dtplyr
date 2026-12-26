@@ -76,7 +76,7 @@ capture_dot <- function(.data, x, j = TRUE) {
 }
 
 # squash quosures
-dt_squash <- function(x, env = empty_env(), data = list(vars = character()), j = TRUE, is_top = FALSE) {
+dt_squash <- function(x, env, data, j = TRUE, is_top = FALSE) {
   if (is_atomic(x) || is_null(x)) {
     x
   } else if (is_symbol(x)) {
@@ -128,7 +128,7 @@ dt_squash <- function(x, env = empty_env(), data = list(vars = character()), j =
   }
 }
 
-dt_squash_call <- function(x, env = empty_env(), data = list(vars = character()), j = TRUE) {
+dt_squash_call <- function(x, env, data, j = TRUE) {
   if (is_mask_pronoun(x)) {
     var <- x[[3]]
     if (is_call(x, "[[")) {
