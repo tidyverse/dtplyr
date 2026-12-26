@@ -224,7 +224,7 @@ dt_squash_call <- function(x, env, data, j = TRUE) {
     quote(.N)
   } else if (is_call(x, "n_distinct")) {
     x <- call_match(x, dplyr::n_distinct, dots_expand = FALSE)
-    dots <- x$...
+    dots <- lapply(x$..., dt_squash, env = env, data = data, j = j)
     if (length(dots) == 1) {
       vec <- dots[[1]]
     } else {
@@ -232,7 +232,7 @@ dt_squash_call <- function(x, env, data, j = TRUE) {
     }
     call <- call2("uniqueN", vec)
     if (!is_null(x$na.rm)) {
-      call$na.rm <- x$na.rm
+      call$na.rm <- dt_squash(x$na.rm, env = env, data = data, j = j)
     }
     call
   } else if (is_call(x, "row_number", n = 0)) {

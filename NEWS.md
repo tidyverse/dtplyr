@@ -1,5 +1,8 @@
 # dtplyr (development version)
 
+* `n_distinct()` now supports the `.data` pronoun and tidyeval expressions
+  (@M-Colley, #494).
+
 # dtplyr 1.3.3
 
 * Fix for latest dplyr
