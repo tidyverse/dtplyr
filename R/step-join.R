@@ -1,28 +1,40 @@
-step_join <- function(x, y, on, style, copy, suffix = c(".x", ".y")) {
+step_join <- function(x, y, on, style, copy, suffix = c(".x", ".y"), multiple = "all", error_call = caller_env()) {
   stopifnot(is_step(x))
   y <- dtplyr_auto_copy(x, y, copy = copy)
   stopifnot(is_step(y))
   stopifnot(is.null(on) || is.character(on))
   style <- match.arg(style, c("inner", "full", "right", "left", "semi", "anti"))
+  multiple <- arg_match(multiple, c("all", "any", "first", "last"), error_call = error_call)
+
+  if (style %in% c("right", "full") && multiple != "all") {
+    cli::cli_abort(
+      "{.code multiple = {encodeString(multiple, quote = '\"')}} is not supported for {.fn {style}_join} in dtplyr.",
+      call = error_call
+    )
+  }
 
   if (is_character(on, 0)) {
-    return(cross_join(x, y))
+    return(cross_join(x, y, multiple = multiple))
   }
 
   on <- dplyr::common_by(on, x, y)
+  swap_xy <- style == "left" || (style == "inner" && multiple != "all")
 
-  vars_out_dt <- dt_join_vars(x$vars, y$vars, on$x, on$y, suffix = suffix, style = style)
-  colorder <- dt_join_colorder(x$vars, y$vars, on$x, on$y, style)
+  vars_out_dt <- dt_join_vars(x$vars, y$vars, on$x, on$y, suffix = suffix, style = style, multiple = multiple)
+  colorder <- dt_join_colorder(x$vars, y$vars, on$x, on$y, style, multiple = multiple)
 
   # TODO suppress warning in merge
   # "column names ... are duplicated in the result
   out <- new_step(
-    parent = if (style == "left") y else x,
+    parent = if (swap_xy) y else x,
     implicit_copy = TRUE,
-    parent2 = if (style == "left") x else y,
+    parent2 = if (swap_xy) x else y,
     vars = vars_out_dt,
-    on = if (style %in% c("left", "full")) on else list(x = on$y, y = on$x),
+    groups = x$groups,
+    env = x$env,
+    on = if (swap_xy || style == "full") on else list(x = on$y, y = on$x),
     style = style,
+    multiple = multiple,
     locals = utils::modifyList(x$locals, y$locals),
     suffix = suffix,
     class = "dtplyr_step_join"
@@ -45,11 +57,12 @@ step_join <- function(x, y, on, style, copy, suffix = c(".x", ".y")) {
   }
 }
 
-cross_join <- function(x, y) {
+cross_join <- function(x, y, multiple = "all") {
   xy <- left_join(
     mutate(x, .cross_join_col = 1),
     mutate(y, .cross_join_col = 1),
-    by = ".cross_join_col"
+    by = ".cross_join_col",
+    multiple = multiple
   )
 
   # use custom select to produce way shorter query
@@ -74,11 +87,18 @@ dt_call.dtplyr_step_join <- function(x, needs_copy = x$needs_copy) {
 
   on <- call2(".", !!!syms(on2))
 
+  mult <- switch(x$multiple %||% "all",
+    all = NULL,
+    any = ,
+    first = "first",
+    last = "last"
+  )
+
   join_call <- switch(x$style,
     full = call2("merge", lhs, rhs, all = TRUE, by.x = x$on$x, by.y = x$on$y, allow.cartesian = TRUE),
-    left = call2("[", lhs, rhs, on = on, allow.cartesian = TRUE),
-    inner = call2("[", lhs, rhs, on = on, nomatch = NULL, allow.cartesian = TRUE),
-    right = call2("[", lhs, rhs, on = on, allow.cartesian = TRUE),
+    left = call_join_bracket(lhs, rhs, on, mult = mult),
+    inner = call_join_bracket(lhs, rhs, on, nomatch = NULL, mult = mult),
+    right = call_join_bracket(lhs, rhs, on),
     anti = call2("[", lhs, call2("!", rhs), on = on),
     semi = call2("[", lhs, call2("unique", call2("[", lhs, rhs, which = TRUE, nomatch = NULL, on = on)))
   )
@@ -91,6 +111,14 @@ dt_call.dtplyr_step_join <- function(x, needs_copy = x$needs_copy) {
   }
 
   join_call
+}
+
+call_join_bracket <- function(lhs, rhs, on, ..., mult = NULL) {
+  if (is.null(mult)) {
+    call2("[", lhs, rhs, on = on, ..., allow.cartesian = TRUE)
+  } else {
+    call2("[", lhs, rhs, on = on, ..., mult = mult)
+  }
 }
 
 # dplyr verbs -------------------------------------------------------------
@@ -123,37 +151,43 @@ dt_call.dtplyr_step_join <- function(x, needs_copy = x$needs_copy) {
 #'
 #' band_dt %>% semi_join(instrument_dt)
 #' band_dt %>% anti_join(instrument_dt)
-left_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y")) {
-  step_join(x, y, by, style = "left", copy = copy, suffix = suffix)
+left_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y"), multiple = "all") {
+  check_dots_empty()
+  step_join(x, y, by, style = "left", copy = copy, suffix = suffix, multiple = multiple)
 }
 
 #' @importFrom dplyr right_join
 #' @export
-right_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y")) {
-  step_join(x, y, by, style = "right", copy = copy, suffix = suffix)
+right_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y"), multiple = "all") {
+  check_dots_empty()
+  step_join(x, y, by, style = "right", copy = copy, suffix = suffix, multiple = multiple)
 }
 
 #' @importFrom dplyr inner_join
 #' @export
-inner_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y")) {
-  step_join(x, y, on = by, style = "inner", copy = copy, suffix = suffix)
+inner_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y"), multiple = "all") {
+  check_dots_empty()
+  step_join(x, y, on = by, style = "inner", copy = copy, suffix = suffix, multiple = multiple)
 }
 
 #' @importFrom dplyr full_join
 #' @export
-full_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y")) {
-  step_join(x, y, on = by, style = "full", copy = copy, suffix = suffix)
+full_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE, suffix = c(".x", ".y"), multiple = "all") {
+  check_dots_empty()
+  step_join(x, y, on = by, style = "full", copy = copy, suffix = suffix, multiple = multiple)
 }
 
 #' @importFrom dplyr anti_join
 #' @export
 anti_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE) {
+  check_dots_empty()
   step_join(x, y, on = by, style = "anti", copy = copy)
 }
 
 #' @importFrom dplyr semi_join
 #' @export
 semi_join.dtplyr_step <- function(x, y, ..., by = NULL, copy = FALSE) {
+  check_dots_empty()
   step_join(x, y, on = by, style = "semi", copy = copy)
 }
 
@@ -178,11 +212,11 @@ dplyr_join_vars <- function(x, y, on_x, on_y, suffix) {
   colnames(left_join(x, y, by = stats::setNames(on_y, on_x), suffix = suffix))
 }
 
-dt_join_vars <- function(x, y, on_x, on_y, suffix, style) {
+dt_join_vars <- function(x, y, on_x, on_y, suffix, style, multiple = "all") {
   style <- match.arg(style, c("inner", "full", "right", "left", "semi", "anti"))
 
-  if (style == "left") {
-    # need to swap `x` and `y` as the data.table left join is `y[x, on]`
+  if (style == "left" || (style == "inner" && multiple != "all")) {
+    # need to swap `x` and `y` as the data.table join is `y[x, on]`
     subset_join_vars(y, x, on_y = on_x)
   } else if (style %in% c("right", "inner")) {
     subset_join_vars(x, y, on_y)
@@ -231,10 +265,10 @@ merge_vars <- function(x, y, on_x, on_y, suffix = c(".x", ".y")) {
   c(on_x, x_out, y_out)
 }
 
-dt_join_colorder <- function(x, y, on_x, on_y, style) {
+dt_join_colorder <- function(x, y, on_x, on_y, style, multiple = "all") {
   style <- match.arg(style, c("inner", "full", "right", "left", "semi", "anti"))
 
-  if (style == "left") {
+  if (style == "left" || (style == "inner" && multiple != "all")) {
     subset_left_join_colorder(x, y, on_x, on_y)
   } else if (style == "full") {
     merge_join_colorder(x, y, on_x, on_y)

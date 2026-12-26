@@ -363,3 +363,111 @@ test_that("performs cross join", {
   expect_snapshot(inner_join(dt1, dt2, by = character()))
   expect_equal(inner_join(dt1, dt2, by = character()) %>% collect(), expected)
 })
+
+test_that("joins support `multiple` for inner and left joins", {
+  df1 <- tibble(a1 = c(3, 1, 4), z = c(10, 20, 30))
+  df2 <- tibble(a2 = c(1, 1, 3), z = c("x", "y", "z"), w = c(2, 3, 5))
+  dt1 <- lazy_dt(df1, "dt1")
+  dt2 <- lazy_dt(df2, "dt2")
+
+  expect_equal(
+    inner_join(dt1, dt2, by = c("a1" = "a2"), multiple = "any") %>% show_query(),
+    expr(
+      setnames(
+        setcolorder(
+          dt2[dt1, on = .(a2 = a1), nomatch = NULL, mult = "first"],
+          !!c(1L, 4L, 2L, 3L)
+        ),
+        !!c("a2", "i.z", "z"),
+        !!c("a1", "z.x", "z.y")
+      )
+    )
+  )
+
+  expect_equal(
+    left_join(dt1, dt2, by = c("a1" = "a2"), multiple = "last") %>% show_query(),
+    expr(
+      setnames(
+        setcolorder(
+          dt2[dt1, on = .(a2 = a1), mult = "last"],
+          !!c(1L, 4L, 2L, 3L)
+        ),
+        !!c("a2", "i.z", "z"),
+        !!c("a1", "z.x", "z.y")
+      )
+    )
+  )
+
+  for (m in c("any", "first", "last")) {
+    expect_equal(
+      inner_join(dt1, dt2, by = c("a1" = "a2"), multiple = m) %>% collect(),
+      inner_join(df1, df2, by = c("a1" = "a2"), multiple = m)
+    )
+    expect_equal(
+      left_join(dt1, dt2, by = c("a1" = "a2"), multiple = m) %>% collect(),
+      left_join(df1, df2, by = c("a1" = "a2"), multiple = m)
+    )
+  }
+
+  expect_equal(
+    inner_join(dt1, dt2, by = character(), multiple = "first") %>% collect(),
+    suppressWarnings(inner_join(df1, df2, by = character(), multiple = "first"))
+  )
+})
+
+test_that("joins error on unsupported `multiple` or extra dots arguments", {
+  dt1 <- lazy_dt(tibble(x = 1:2, y = 1:2), "dt1")
+  dt2 <- lazy_dt(tibble(x = c(1, 1), z = 3:4), "dt2")
+
+  expect_equal(
+    right_join(dt1, dt2, by = "x", multiple = "all") %>% collect(),
+    right_join(tibble(x = 1:2, y = 1:2), tibble(x = c(1, 1), z = 3:4), by = "x", multiple = "all")
+  )
+  expect_equal(
+    full_join(dt1, dt2, by = "x", multiple = "all") %>% collect(),
+    full_join(tibble(x = 1:2, y = 1:2), tibble(x = c(1, 1), z = 3:4), by = "x", multiple = "all")
+  )
+
+  expect_error(right_join(dt1, dt2, by = "x", multiple = "any"), "not supported")
+  expect_error(full_join(dt1, dt2, by = "x", multiple = "any"), "not supported")
+  expect_error(inner_join(dt1, dt2, by = "x", multiple = "bad"), "multiple")
+
+  expect_error(left_join(dt1, dt2, by = "x", keep = TRUE), "must be empty")
+  expect_error(right_join(dt1, dt2, by = "x", na_matches = "never"), "must be empty")
+  expect_error(inner_join(dt1, dt2, by = "x", relationship = "one-to-one"), "must be empty")
+  expect_error(full_join(dt1, dt2, by = "x", keep = TRUE), "must be empty")
+  expect_error(anti_join(dt1, dt2, by = "x", multiple = "any"), "must be empty")
+  expect_error(semi_join(dt1, dt2, by = "x", multiple = "any"), "must be empty")
+})
+
+test_that("joins preserve groups from x, not y, when using multiple", {
+  df_gx <- tibble(k = c(1, 1, 2), g = c("a", "a", "b"))
+  df_uy <- tibble(k = c(1, 1, 2), v = c(10, 20, 30))
+  dt_gx <- lazy_dt(df_gx, "dt_gx") %>% group_by(g)
+  dt_uy <- lazy_dt(df_uy, "dt_uy")
+
+  for (f_join in list(inner_join, left_join)) {
+    res <- f_join(dt_gx, dt_uy, by = "k", multiple = "first")
+    expect_equal(group_vars(res), "g")
+    expect_equal(
+      res %>% summarise(n = n()) %>% collect(),
+      f_join(df_gx %>% group_by(g), df_uy, by = "k", multiple = "first") %>%
+        summarise(n = n())
+    )
+  }
+
+  df_ux <- tibble(k = c(1, 1, 2), g = c("x1", "x2", "x3"))
+  df_gy <- tibble(k = c(1, 1, 2), g = c("y1", "y2", "y3"))
+  dt_ux <- lazy_dt(df_ux, "dt_ux")
+  dt_gy <- lazy_dt(df_gy, "dt_gy") %>% group_by(g)
+
+  for (f_join in list(inner_join, left_join)) {
+    res <- f_join(dt_ux, dt_gy, by = "k", multiple = "first")
+    expect_equal(group_vars(res), character())
+    expect_equal(
+      res %>% summarise(n = n()) %>% collect(),
+      f_join(df_ux, df_gy %>% group_by(g), by = "k", multiple = "first") %>%
+        summarise(n = n())
+    )
+  }
+})

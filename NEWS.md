@@ -1,5 +1,8 @@
 # dtplyr (development version)
 
+* `inner_join()` and `left_join()` now support the `multiple` argument, and all
+  join methods now error on unsupported arguments in `...` (#488).
+
 * `n_distinct()` now supports the `.data` pronoun and tidyeval expressions
   (@M-Colley, #494).
 
