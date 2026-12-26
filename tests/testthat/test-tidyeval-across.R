@@ -201,6 +201,57 @@ test_that("`across()` ignores variables in `.by`, #412", {
   expect_equal(as_tibble(step), tibble(y = c("a", "b"), x = c(3, 3)))
 })
 
+test_that("across() handles functions and formulas stored in variables (#473)", {
+  df <- data.table(x = 1:10)
+  dt <- lazy_dt(df)
+
+  summaries <- list("Mean" = mean, "SD" = sd)
+  expect_equal(
+    dt %>% summarise(across("x", summaries)) %>% as.data.table(),
+    df %>% summarise(across("x", summaries)) %>% as.data.table()
+  )
+  expect_equal(
+    dt %>% summarise(across(x, summaries, .names = "{.fn}_{.col}")) %>% collect(),
+    tibble(Mean_x = mean(1:10), SD_x = sd(1:10))
+  )
+
+  unnamed_funs <- list(mean, sd)
+  expect_equal(
+    dt %>% summarise(across(x, unnamed_funs)) %>% collect(),
+    tibble(x_1 = mean(1:10), x_2 = sd(1:10))
+  )
+
+  make_funs <- function() {
+    offset <- 1
+    list(Mean = ~ mean(.x), Plus = ~ .x + offset)
+  }
+  formula_list <- make_funs()
+  expect_equal(
+    dt %>% mutate(across(x, formula_list)) %>% collect(),
+    tibble(x = 1:10, x_Mean = 5.5, x_Plus = 2:11)
+  )
+
+  single_formula <- ~ mean(.x)
+  expect_equal(
+    capture_across(dt, across(x, single_formula)),
+    exprs(x = mean(x))
+  )
+  expect_equal(
+    capture_across(dt, across(x, list(a = single_formula, b = stats::sd))),
+    list(x_a = expr(mean(x)), x_b = call2(stats::sd, quote(x)))
+  )
+
+  expect_equal(
+    dt %>% summarise(across(x, (list(Mean = mean, SD = sd)))) %>% collect(),
+    tibble(x_Mean = mean(1:10), x_SD = sd(1:10))
+  )
+
+  bad_val <- 1
+  expect_error(capture_across(dt, across(x, bad_val)), "must be a NULL, a function, formula, or list")
+  bad_list <- list(mean, 1)
+  expect_error(capture_across(dt, across(x, bad_list)), "must contain a function or a formula")
+})
+
 # if_all ------------------------------------------------------------------
 
 test_that("if_all collapses multiple expressions", {
@@ -317,5 +368,14 @@ test_that("if_all() .cols is evaluated in across()'s calling environment", {
   expect_equal(
     fun("y"),
     expr(y)
+  )
+})
+
+test_that("if_all() handles lists of predicates stored in variables", {
+  dt <- lazy_dt(data.frame(a = 1:3, b = c(1, 2, NA)))
+  preds <- list(pos = ~ .x > 0, not_na = ~ !is.na(.x))
+  expect_equal(
+    capture_if_all(dt, if_all(a:b, preds)),
+    expr(a > 0 & !is.na(a) & b > 0 & !is.na(b))
   )
 })
