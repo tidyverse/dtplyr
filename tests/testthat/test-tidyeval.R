@@ -47,6 +47,86 @@ test_that("ignores accessor calls, #434", {
   expect_equal(show_query(step), expr(copy(DT)[, `:=`(y = df[["length"]])]))
 })
 
+test_that("accessed objects defined in the quosure environment are inlined, #495", {
+  dt <- lazy_dt(data.frame(x = 1:10))
+
+  quo <- new_quosure(quote(x %in% v$b), env(v = list(b = 2:3)))
+  expect_equal(
+    capture_dot(dt, !!quo, j = FALSE),
+    expr(x %in% !!call2("$", list(b = 2:3), quote(b)))
+  )
+
+  quo <- new_quosure(quote(x %in% v[[i]]), env(v = list(b = 2:3), i = "b"))
+  expect_equal(
+    capture_dot(dt, !!quo, j = FALSE),
+    expr(x %in% !!call2("[[", list(b = 2:3), "b"))
+  )
+
+  # nested accessors
+  quo <- new_quosure(quote(x %in% v$a$b), env(v = list(a = list(b = 2:3))))
+  expect_equal(
+    capture_dot(dt, !!quo, j = FALSE),
+    expr(x %in% !!call2("$", call2("$", list(a = list(b = 2:3)), quote(a)), quote(b)))
+  )
+})
+
+test_that("accessed objects visible when the call is evaluated are left alone, #495", {
+  dt <- lazy_dt(data.frame(x = 1:10))
+
+  v <- list(b = 2:3)
+  quo <- new_quosure(quote(x %in% v$b), current_env())
+  expect_equal(capture_dot(dt, !!quo, j = FALSE), quote(x %in% v$b))
+
+  # the name being extracted is never a variable
+  quo <- new_quosure(quote(x %in% v$b), env(v = list(b = 4L), b = 99L))
+  expect_equal(
+    capture_dot(dt, !!quo, j = FALSE),
+    expr(x %in% !!call2("$", list(b = 4L), quote(b)))
+  )
+
+  # columns are not inlined
+  dt <- lazy_dt(tibble(v = list(1:2)))
+  quo <- new_quosure(quote(v$b), env(v = list(b = 2:3)))
+  expect_equal(capture_dot(dt, !!quo, j = FALSE), quote(v$b))
+
+  # neither is the magrittr placeholder
+  dt <- lazy_dt(data.frame(x = 1:10))
+  quo <- new_quosure(quote(.$x), env(. = data.frame(x = 1)))
+  expect_equal(capture_dot(dt, !!quo, j = FALSE), quote(.$x))
+  quo <- new_quosure(quote(.[["x"]]), env(. = data.frame(x = 1)))
+  expect_equal(capture_dot(dt, !!quo, j = FALSE), quote(.[["x"]]))
+
+  out <- tibble(x = 1:3) %>%
+    lazy_dt() %>%
+    mutate(y = .$x + sum(.[["x"]]))
+  expect_equal(as_tibble(out), tibble(x = 1:3, y = 7:9))
+})
+
+test_that("quosures with accessed objects from other environments can be evaluated, #495", {
+  make_quo <- function() {
+    values <- list(b = c(1:5, 7))
+    index <- "b"
+    list(
+      dollar = quo(a %in% values$b),
+      bracket = quo(a %in% values[[index]])
+    )
+  }
+  quos <- make_quo()
+  dt <- lazy_dt(tibble(a = 1:10))
+  expected <- tibble(a = c(1:5, 7L))
+
+  expect_equal(as_tibble(filter(dt, !!quos$dollar)), expected)
+  expect_equal(as_tibble(filter(dt, !!quos$bracket)), expected)
+  expect_equal(
+    as_tibble(mutate(dt, in_values = !!quos$dollar)),
+    tibble(a = 1:10, in_values = 1:10 %in% c(1:5, 7))
+  )
+
+  # a different object with the same name in the step environment is ignored
+  values <- list(b = 10L)
+  expect_equal(as_tibble(filter(dt, !!quos$dollar)), expected)
+})
+
 test_that("using environment of inlined quosures", {
   dt <- lazy_dt(data.frame(x = 1:10, y = 1:10))
 

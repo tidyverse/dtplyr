@@ -271,10 +271,48 @@ dt_squash_call <- function(x, env, data, j = TRUE) {
     x[-1] <- lapply(x[-1], dt_squash, env, data, j = j)
     x
   } else if (is_call(x, c("$", "[["))) {
-    x
+    dt_squash_accessor(x, env, data)
   } else {
     x[-1] <- lapply(x[-1], dt_squash, env, data, j = j)
     x
+  }
+}
+
+# The name used in `$` and `[[` calls is never a variable, so it is not
+# squashed (#434). The object being accessed (and a symbol used as the index in
+# `[[`) is only inlined when the quosure it came from defines a different value
+# than the one that will be found when the translated call is evaluated, e.g.
+# because the quosure was created in another function (#495).
+dt_squash_accessor <- function(x, env, data) {
+  x[[2]] <- dt_squash_accessor_arg(x[[2]], env, data)
+  if (is_call(x, "[[") && length(x) == 3) {
+    x[[3]] <- dt_squash_accessor_arg(x[[3]], env, data)
+  }
+  x
+}
+
+dt_squash_accessor_arg <- function(x, env, data) {
+  if (is_call(x, c("$", "[["))) {
+    return(dt_squash_accessor(x, env, data))
+  }
+  if (!is_symbol(x) || is_global(env) || !is_environment(data$env)) {
+    return(x)
+  }
+
+  var <- as.character(x)
+  # `.` is the magrittr placeholder, which only exists inside the pipe
+  if (var == "." || var %in% dt_symbols || var %in% data$vars) {
+    return(x)
+  }
+  if (!env_has(env, var, inherit = TRUE)) {
+    return(x)
+  }
+
+  visible <- env_get(data$env, var, inherit = TRUE, default = NULL)
+  if (identical(env_get(env, var, inherit = TRUE), visible)) {
+    x
+  } else {
+    eval(x, env)
   }
 }
 
