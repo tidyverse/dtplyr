@@ -327,6 +327,19 @@ test_that("converts other types if requested", {
   expect_s3_class(left_join(dt1, x, by = "x", copy = TRUE), "dtplyr_step_join")
 })
 
+test_that("dtplyr_auto_copy() has a non-recursive default for `copy`", {
+  expect_identical(formals(dtplyr_auto_copy)[["copy"]], FALSE)
+
+  dt1 <- lazy_dt(data.frame(x = 1, y = 2, a = 3), "dt1")
+  x <- structure(10, class = "foo")
+
+  # `foo` is neither a dtplyr_step nor a data.frame, so the else branch
+  # forwards to dplyr::auto_copy() and exercises the default. With the
+  # previous `copy = copy` default this raised a recursive default
+  # argument error; with `copy = FALSE` it raises dplyr's usual error.
+  expect_error(dtplyr_auto_copy(dt1, x), "copy")
+})
+
 test_that("mutates inside joins are copied as needed", {
   dt <- data.table(x = 1)
   lhs <- lazy_dt(dt, "dt1") %>% mutate(y = x + 1)
