@@ -14,6 +14,10 @@ step_join <- function(x, y, on, style, copy, suffix = c(".x", ".y")) {
   vars_out_dt <- dt_join_vars(x$vars, y$vars, on$x, on$y, suffix = suffix, style = style)
   colorder <- dt_join_colorder(x$vars, y$vars, on$x, on$y, style)
 
+  if (style == "semi" && !is_symbol(dt_call(x))) {
+    x <- compute(x)
+  }
+
   # TODO suppress warning in merge
   # "column names ... are duplicated in the result
   out <- new_step(

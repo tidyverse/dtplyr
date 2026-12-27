@@ -363,3 +363,25 @@ test_that("performs cross join", {
   expect_snapshot(inner_join(dt1, dt2, by = character()))
   expect_equal(inner_join(dt1, dt2, by = character()) %>% collect(), expected)
 })
+
+test_that("semi_join evaluates lhs only once when not immutable (#472)", {
+  x <- data.table(a = 1:3, b = 1:3, c = 1:3)
+  y <- data.table(b = 2L)
+
+  expect_warning(
+    out_select <- data.table::copy(x) %>%
+      lazy_dt(immutable = FALSE) %>%
+      select(a, b) %>%
+      semi_join(y, by = "b") %>%
+      collect(),
+    NA
+  )
+  expect_equal(out_select, tibble(a = 2L, b = 2L))
+
+  out_mutate <- data.table::copy(x) %>%
+    lazy_dt(immutable = FALSE) %>%
+    mutate(a = a + 1) %>%
+    semi_join(y, by = "b") %>%
+    collect()
+  expect_equal(out_mutate, tibble(a = 3, b = 2L, c = 2L))
+})
