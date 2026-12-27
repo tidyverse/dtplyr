@@ -28,12 +28,28 @@ dt_squash_if <- function(call, env, data, j = j, reduce = "&") {
   Reduce(function(x, y) call2(reduce, x, y), out)
 }
 
-across_funs <- function(funs, env, data, j, dots, names_spec, fn) {
+across_eval_symbol <- function(x, env) {
+  if (is_symbol(x) && !is.null(env) && env_has(env, as_string(x), inherit = TRUE)) {
+    val <- eval(x, env)
+    if (!is_function(val)) {
+      return(list(val = val, evaluated = TRUE))
+    }
+  }
+  list(val = x, evaluated = FALSE)
+}
+
+across_funs <- function(funs, env, data, j, dots, names_spec, fn, evaluated = FALSE) {
+  if (!evaluated) {
+    res <- across_eval_symbol(funs, env)
+    funs <- res$val
+    evaluated <- res$evaluated
+  }
+
   if (is.null(funs)) {
     fns <- list(`1` = function(x, ...) x)
     names_spec <- names_spec %||% "{.col}"
     return(list(fns = fns, names = names_spec))
-  } else if (is_symbol(funs) || is_function(funs)) {
+  } else if ((is_symbol(funs) && !evaluated) || is_function(funs)) {
     fns <- list(`1` = across_fun(funs, env, data, j = j, dots = dots, fn = fn))
     names_spec <- names_spec %||% "{.col}"
   } else if (is_call(funs, "~")) {
@@ -43,10 +59,16 @@ across_funs <- function(funs, env, data, j, dots, names_spec, fn) {
     args <- call_args(funs)
     fns <- lapply(args, across_fun, env, data, j = j, dots = dots, fn = fn)
     names_spec <- names_spec %||% "{.col}_{.fn}"
-  } else if (!is.null(env)) {
+  } else if (is_bare_list(funs)) {
+    fns <- lapply(funs, across_fun, env, data, j = j, dots = dots, fn = fn, evaluated = evaluated)
+    names_spec <- names_spec %||% "{.col}_{.fn}"
+  } else if (!evaluated && !is.null(env)) {
     # Try evaluating once, just in case
     funs <- eval(funs, env)
-    return(across_funs(funs, NULL, j = j, dots = dots, names_spec = NULL, fn = fn))
+    return(across_funs(
+      funs, env, data,
+      j = j, dots = dots, names_spec = names_spec, fn = fn, evaluated = TRUE
+    ))
   } else {
     abort("`.fns` argument to dtplyr::across() must be a NULL, a function, formula, or list")
   }
@@ -54,8 +76,14 @@ across_funs <- function(funs, env, data, j, dots, names_spec, fn) {
   list(fns = fns, names = names_spec)
 }
 
-across_fun <- function(fun, env, data, j, dots, fn) {
-  if (is_symbol(fun) || is_string(fun) ||
+across_fun <- function(fun, env, data, j, dots, fn, evaluated = FALSE) {
+  if (!evaluated) {
+    res <- across_eval_symbol(fun, env)
+    fun <- res$val
+    evaluated <- res$evaluated
+  }
+
+  if ((is_symbol(fun) && !evaluated) || is_string(fun) ||
     is_call(fun, "function") || is_function(fun)) {
     function(x) call2(fun, x, !!!dots)
   } else if (is_call(fun, "~")) {
@@ -67,8 +95,11 @@ across_fun <- function(fun, env, data, j, dots, fn) {
       )
       abort(msg)
     }
-    call <- dt_squash_formula(fun, env, data, j = j, replace = quote(!!.x))
+    call <- dt_squash_formula(fun, f_env(fun) %||% env, data, j = j, replace = quote(!!.x))
     function(x) inject(expr(!!call), child_env(empty_env(), .x = x, expr = rlang::expr))
+  } else if (is_call(fun) && !evaluated && !is.null(env)) {
+    val <- eval(fun, env)
+    across_fun(val, env, data, j = j, dots = dots, fn = fn, evaluated = TRUE)
   } else {
     abort(c(
       ".fns argument to dtplyr::across() must contain a function or a formula",
