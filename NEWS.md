@@ -3,6 +3,10 @@
 * `n_distinct()` now supports the `.data` pronoun and tidyeval expressions
   (@M-Colley, #494).
 
+* Objects accessed with `$` and `[[` inside a quosure created in a different
+  environment (e.g. a different function) are now found again when the
+  translated code is evaluated (@zerafachris, #495).
+
 # dtplyr 1.3.3
 
 * Fix for latest dplyr
