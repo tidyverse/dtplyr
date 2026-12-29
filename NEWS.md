@@ -1,5 +1,7 @@
 # dtplyr (development version)
 
+* `semi_join()` evaluates the left-hand query only once (#502).
+
 * `n_distinct()` now supports the `.data` pronoun and tidyeval expressions
   (@M-Colley, #494).
 
