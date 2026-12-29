@@ -76,6 +76,17 @@ test_that("simple usage generates expected translation", {
   )
 })
 
+test_that("semi_join evaluates a mutating left-hand query once", {
+  dt <- data.table(g = c("a", "b"), x = 1:2)
+  left <- lazy_dt(dt, immutable = FALSE) %>% mutate(x = x * 2L)
+  right <- data.table(g = "b")
+
+  out <- collect(semi_join(left, right, by = "g"))
+
+  expect_equal(out, tibble(g = "b", x = 4L))
+  expect_equal(dt$x, c(2L, 4L))
+})
+
 test_that("full_join produces correct names with default suffix", {
   ### names are set correctly for basic join
 

@@ -11,6 +11,11 @@ step_join <- function(x, y, on, style, copy, suffix = c(".x", ".y")) {
 
   on <- dplyr::common_by(on, x, y)
 
+  if (style == "semi") {
+    # The translated semi-join uses the left-hand table twice.
+    x <- compute(x)
+  }
+
   vars_out_dt <- dt_join_vars(x$vars, y$vars, on$x, on$y, suffix = suffix, style = style)
   colorder <- dt_join_colorder(x$vars, y$vars, on$x, on$y, style)
 
